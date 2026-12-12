@@ -1,83 +1,76 @@
-[README.md](https://github.com/user-attachments/files/32039299/README.md)
-# SpaceRover — Gesture-Controlled Rover Game
+<div align="center">
 
-An IBM-sponsored software engineering capstone project (Ontario Tech
-University): a full microservices game where players control a rover on a
-mission board using **real-time hand gestures**, captured via webcam and
-classified by a CNN, with live scoring, a leaderboard, and full system
-monitoring.
+# 🛸 Space Rover: Gesture-Controlled Rover Game
 
-## What it does
+**Raise your hand, steer a real rover. This IBM-sponsored software engineering capstone at Ontario Tech University combines hand-gesture recognition, cloud-native Java microservices, live scoring and full observability.**
 
-A player raises their hand in front of a webcam. A gesture-recognition
-pipeline classifies the gesture (movement direction, capture, etc.) and
-streams the command over WebSockets to a game service, which updates the
-rover's position/score on a mission board in real time and pushes state to
-a React client. Game results are persisted to a leaderboard service backed
-by MongoDB, and the whole stack is instrumented with Prometheus + Grafana.
+![Java](https://img.shields.io/badge/Java-ED8B00?logo=openjdk&logoColor=white)
+![Open Liberty](https://img.shields.io/badge/Open_Liberty-5E9C2E)
+![MicroProfile](https://img.shields.io/badge/MicroProfile_5.0-E46B2A)
+![React](https://img.shields.io/badge/React-20232A?logo=react&logoColor=61DAFB)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![OpenCV](https://img.shields.io/badge/OpenCV-5C3EE8?logo=opencv&logoColor=white)
+![MongoDB](https://img.shields.io/badge/MongoDB-47A248?logo=mongodb&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker_Compose-2496ED?logo=docker&logoColor=white)
+![Grafana](https://img.shields.io/badge/Grafana-F46800?logo=grafana&logoColor=white)
 
-## Architecture
+<table>
+<tr>
+<td><img src="services/client/images/home.png" alt="Space Rover home screen" width="420"></td>
+<td><img src="services/client/images/game.png" alt="In-game view with health, timer and score" width="420"></td>
+</tr>
+</table>
 
+</div>
+
+---
+
+## What it is
+
+A player stands in front of a webcam and steers a physical rover around a mission board with **hand gestures**. The rover collects resources from each planet before the clock runs out. Scores stream live to a web client and are saved to a leaderboard, and every service is monitored with Prometheus and Grafana.
+
+The project builds on **IBM's open-source [Open Liberty Space Rover Mission](https://github.com/OpenLiberty/space-rover-mission)** (EPL-2.0). As an IBM-sponsored capstone (supervised by Dr. Akramul Azim), our team got the full system running end to end: we integrated Open Liberty on a **Raspberry Pi**, wired up hand-detection control and ran it as a game.
+
+## How it works
+
+```mermaid
+flowchart LR
+    CAM["📷 Webcam"] --> G["Gesture control<br/>OpenCV + MediaPipe<br/>(VGG19 CNN explored)"]
+    G -- "WebSocket<br/>F / B / L / R / S" --> GS["Game Service<br/>Open Liberty · MicroProfile"]
+    GS <--> R["🛸 Rover<br/>+ mission board"]
+    GS -- "WebSocket<br/>health · score · time" --> C["React client<br/>TypeScript · Tailwind"]
+    GS -- REST --> LB["Leaderboard Service<br/>Open Liberty"] --> DB[("MongoDB")]
+    GS & LB -. metrics .-> P["Prometheus"] --> GF["Grafana"]
 ```
-┌─────────────────┐      WebSocket       ┌──────────────────┐
-│  Gesture Control │ ───────────────────▶ │   Game Service    │
-│  (OpenCV + CNN)  │                      │ (Java/OpenLiberty) │
-└─────────────────┘                      └─────────┬──────────┘
-                                                     │ REST
-┌─────────────────┐      WebSocket       ┌──────────▼──────────┐    ┌──────────┐
-│   React Client    │ ◀──────────────────│   (game state)      │───▶│ Leaderboard │──▶ MongoDB
-│  (TS, Tailwind)   │                    └──────────────────────┘    │ (Java)     │
-└─────────────────┘                                                  └──────────┘
 
-Prometheus + Grafana monitor all services throughout.
-```
+| Component | What it does |
+|---|---|
+| **Gesture control** (`gestures/`) | Hand tracking turns webcam frames into movement commands and streams them over WebSockets. Includes a VGG19 transfer-learning notebook for gesture classification. |
+| **Game service** (`services/game`) | Java on Open Liberty (Jakarta EE 9.1 + MicroProfile 5.0: WebSockets, Health, Config, Metrics, Fault Tolerance). The hub that connects gestures, rover, board and client. |
+| **Leaderboard** (`services/leaderboard`) | REST API on Open Liberty backed by MongoDB. |
+| **Client** (`services/client`) | React + TypeScript + Tailwind: signup, live game view and leaderboard. |
+| **Monitoring** (`services/prometheus`, `services/grafana`) | Prometheus scrapes MicroProfile Metrics, and Grafana dashboards show it live. |
+| **Mocks** (`services/mock`) | Keyboard-controlled rover and board to run the full game loop without hardware. |
 
-- **Client** — React + TypeScript + Tailwind CSS. Home, signup, in-game, and
-  leaderboard views, connected to the game service over WebSockets and the
-  leaderboard service over HTTP.
-- **Game Service** — Java, Open Liberty, Jakarta EE 9.1 + MicroProfile 5.0
-  (WebSockets, Health, Config, Metrics, Fault Tolerance, REST Client,
-  OpenAPI). Holds live game state and is the hub connecting hardware,
-  gesture input, and the client.
-- **Leaderboard Service** — Java, Open Liberty, Jakarta EE + MicroProfile.
-  REST API backed by MongoDB for persisting and querying past game results.
-- **Gesture Recognition** — a CNN built on **VGG19** (transfer learning,
-  see `gestures/cnn_architecture/src/Space-Rover-Mission-vgg19.ipynb`) for
-  classifying hand gestures from webcam frames, deployed in a real-time
-  OpenCV pipeline (`gestures/openCV_implementation/src/GestureRecognitionCVv2.py`)
-  that streams recognized gestures to the game service.
-- **Monitoring** — Prometheus scrapes service metrics; Grafana dashboards
-  visualize them.
-- **Mock services** — a keyboard-controlled mock rover/board for testing the
-  full game loop without physical hardware.
-- Everything is containerized and orchestrated with Docker Compose.
-
-## My role
-
-Contributed across most of the system as part of the capstone team —
-spanning the microservices architecture, service integration, and the
-gesture-control pipeline.
-
-## Stack
-
-Java (Open Liberty, Jakarta EE, MicroProfile), React, TypeScript, Tailwind
-CSS, Python (OpenCV, TensorFlow/Keras for the CNN), MongoDB, Docker Compose,
-Prometheus, Grafana
-
-## Running it
+## Run it
 
 ```bash
-./start_demo.sh
+./start_demo.sh   # Docker Compose stack + gesture control loop
 ```
 
-This brings up the full Docker Compose stack (client, game service,
-leaderboard service, MongoDB, Prometheus, Grafana), sets up a Python venv,
-and starts the gesture-recognition control loop once the game service is
-healthy. See `services/mock/README.md` for running with a mock rover/board
-(keyboard-controlled) instead of physical hardware.
+You need Docker, docker-compose and Python 3. The client runs at `localhost:3000` and Grafana at `localhost:3010`. See [`services/mock`](services/mock/README.md) to play without the physical rover.
 
-Individual service setup details are in their own READMEs:
-[`services/client`](services/client/README.md) ·
-[`services/game`](services/game/README.md) ·
-[`services/leaderboard`](services/leaderboard/README.md) ·
-[`services/mock`](services/mock/README.md)
+<details>
+<summary>🖼️ More screens</summary>
+
+<img src="services/client/images/signup.png" alt="Signup" width="420"> <img src="services/client/images/leaderboard.png" alt="Leaderboard" width="420">
+<img src="services/client/images/finish.png" alt="Mission complete" width="420">
+</details>
+
+## Credits & license
+
+Original Space Rover Mission © 2022 IBM Corporation and others, licensed under the [Eclipse Public License 2.0](LICENSE). Source files keep their original IBM copyright headers. This repo is our capstone build of that project.
+
+---
+
+**Yousif Sarmad** · [LinkedIn](https://www.linkedin.com/in/yousif-sarmad-16794692) · [GitHub](https://github.com/YousifSarmad)
