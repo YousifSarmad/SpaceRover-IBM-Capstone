@@ -73,4 +73,4 @@ Original Space Rover Mission © 2022 IBM Corporation and others, licensed under 
 
 ---
 
-**Yousif Sarmad** · [LinkedIn](https://www.linkedin.com/in/yousif-sarmad-16794692) · [GitHub](https://github.com/YousifSarmad)
+**Yousif Sarmad** · [LinkedIn](https://www.linkedin.com/in/yousif-sarmad) · [GitHub](https://github.com/YousifSarmad)
